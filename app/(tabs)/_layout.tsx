@@ -1,33 +1,36 @@
+// app/(tabs)/_layout.tsx
 import { Tabs } from 'expo-router';
-import React from 'react';
-
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
+import { Ionicons } from '@expo/vector-icons';
+ 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+        tabBarActiveTintColor: '#F2B705',
+        tabBarInactiveTintColor: '#B8C6D1',
+        tabBarStyle: {
+          backgroundColor: '#0B243F',
+          borderTopColor: '#12385B',
+        },
+        headerStyle: { backgroundColor: '#12385B' },
+        headerTintColor: '#FFFFFF',
+        headerTitleStyle: { fontWeight: '800' },
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          title: 'Proyectos',
+          tabBarIcon: ({ color, size }) =>
+            <Ionicons name="list" size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="registro"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: 'Registrar',
+          tabBarIcon: ({ color, size }) =>
+            <Ionicons name="add-circle" size={size} color={color} />,
         }}
       />
     </Tabs>
