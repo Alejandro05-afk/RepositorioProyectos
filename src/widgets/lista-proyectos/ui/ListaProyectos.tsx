@@ -83,9 +83,10 @@ export function ListaProyectos({ searchQuery = "" }: Props) {
     <FlatList
       data={proyectos}
       keyExtractor={(p) => p.id}
-      renderItem={({ item }) => (
+      renderItem={({ item, index }) => (
         <ProyectoCard
           proyecto={item}
+          index={index}
           onPress={() => router.push(`/proyecto/${item.id}`)}
           onDelete={() => eliminarProyecto(item.id)}
         />

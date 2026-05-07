@@ -2,6 +2,7 @@
 import { proyectoApi } from '@entities/proyecto-tesis/api/proyectoApi';
 import type { ProyectoTesis } from '@entities/proyecto-tesis/model/types';
 import { COLORS } from '@shared/config/theme';
+import { RequireAuth } from '@shared/lib/auth/RequireAuth';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -25,6 +26,14 @@ const BADGE_COLOR: Record<ProyectoTesis['estado'], string> = {
 };
 
 export function ProyectoDetalleScreen({ id }: Props) {
+  return (
+    <RequireAuth>
+      <ProyectoDetalleContent id={id} />
+    </RequireAuth>
+  );
+}
+
+function ProyectoDetalleContent({ id }: Props) {
   const router = useRouter();
   const [proyecto, setProyecto] = useState<ProyectoTesis | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -86,6 +95,17 @@ export function ProyectoDetalleScreen({ id }: Props) {
       </View>
 
       <Seccion label="Creado el" value={formatFecha(proyecto.created_at)} />
+
+      {proyecto.documento_url ? (
+        <TouchableOpacity
+          style={styles.documentoBoton}
+          onPress={() => Linking.openURL(proyecto.documento_url as string)}
+        >
+          <Text style={styles.documentoTexto}>
+            Abrir documento PDF{proyecto.documento_nombre ? `: ${proyecto.documento_nombre}` : ""}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
 
       <TouchableOpacity
         style={styles.editarBoton}
@@ -194,6 +214,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   repoTexto: { color: COLORS.surface, fontSize: 15, fontWeight: '700' },
+  documentoBoton: {
+    backgroundColor: COLORS.goldSoft,
+    borderColor: COLORS.gold,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    marginTop: 4,
+    marginBottom: 10,
+  },
+  documentoTexto: { color: COLORS.navyDark, fontSize: 15, fontWeight: '800' },
   editarBoton: {
     backgroundColor: COLORS.gold,
     borderRadius: 8,

@@ -1,22 +1,23 @@
 // src/features/proyecto-form/ui/ProyectoForm.tsx
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DateTimePicker from '@react-native-community/datetimepicker';
+import * as DocumentPicker from 'expo-document-picker';
 import type {
   CreateProyectoDto,
   EstadoProyecto,
-} from "@entities/proyecto-tesis/model/types";
-import { COLORS } from "@shared/config/theme";
-import React, { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+} from '@entities/proyecto-tesis/model/types';
+import { AnimatedInput, AnimatedButton } from '@shared/ui/animation/AnimatedInput';
+import { COLORS } from '@shared/config/theme';
+import React, { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
-} from "react-native";
+} from 'react-native';
 
 const ESTADOS: EstadoProyecto[] = ["En Progreso", "Completado", "Suspendido"];
 const NAME_WITHOUT_NUMBERS = /^[^\d]+$/;
@@ -26,7 +27,13 @@ interface Props {
   subtitle: string;
   submitLabel: string;
   defaultValues: CreateProyectoDto;
-  onSubmit: (values: CreateProyectoDto) => Promise<void>;
+  onSubmit: (values: CreateProyectoDto, document?: SelectedDocument) => Promise<void>;
+}
+
+export interface SelectedDocument {
+  uri: string;
+  name: string;
+  mimeType?: string;
 }
 
 type FieldName = keyof CreateProyectoDto;
@@ -74,7 +81,7 @@ function TextField({
   placeholder,
   rules,
   multiline = false,
-  keyboardType = "default",
+  keyboardType = 'default',
 }: TextFieldProps) {
   return (
     <Controller
@@ -83,24 +90,20 @@ function TextField({
       rules={rules}
       render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
         <View style={styles.campoContenedor}>
-          <Text style={styles.etiqueta}>{label}</Text>
-          <TextInput
-            style={[
-              styles.input,
-              multiline && styles.inputMultiline,
-              error ? styles.inputError : null,
-            ]}
+          <AnimatedInput
+            label={label}
             placeholder={placeholder}
-            placeholderTextColor={COLORS.muted}
-            value={String(value ?? "")}
+            value={String(value ?? '')}
             onBlur={onBlur}
             onChangeText={onChange}
             multiline={multiline}
             numberOfLines={multiline ? 3 : 1}
             keyboardType={keyboardType}
-            autoCapitalize={name === "repositorio_github" ? "none" : "sentences"}
+            autoCapitalize={name === 'repositorio_github' ? 'none' : 'sentences'}
+            error={!!error?.message}
+            errorText={error?.message}
+            style={[styles.input, multiline && styles.inputMultiline]}
           />
-          {error?.message ? <Text style={styles.textoError}>{error.message}</Text> : null}
         </View>
       )}
     />
@@ -115,6 +118,7 @@ export function ProyectoForm({
   onSubmit,
 }: Props) {
   const [visibleDatePicker, setVisibleDatePicker] = useState<"fecha_inicio" | "fecha_fin" | null>(null);
+  const [document, setDocument] = useState<SelectedDocument | undefined>();
   const {
     control,
     handleSubmit,
@@ -153,6 +157,25 @@ export function ProyectoForm({
       setVisibleDatePicker(null);
     }
   };
+
+  const seleccionarDocumento = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: "application/pdf",
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+
+    if (result.canceled) return;
+
+    const asset = result.assets[0];
+    setDocument({
+      uri: asset.uri,
+      name: asset.name,
+      mimeType: asset.mimeType,
+    });
+  };
+
+  const submitForm = (values: CreateProyectoDto) => onSubmit(values, document);
 
   return (
     <ScrollView
@@ -316,6 +339,18 @@ export function ProyectoForm({
       />
 
       <View style={styles.campoContenedor}>
+        <Text style={styles.etiqueta}>Documento PDF</Text>
+        <TouchableOpacity style={styles.documentoBoton} onPress={seleccionarDocumento}>
+          <Text style={styles.documentoBotonTexto}>
+            {document ? "Cambiar documento" : "Seleccionar PDF"}
+          </Text>
+        </TouchableOpacity>
+        <Text style={styles.documentoNombre}>
+          {document?.name || defaultValues.documento_nombre || "Ningun documento seleccionado"}
+        </Text>
+      </View>
+
+      <View style={styles.campoContenedor}>
         <Text style={styles.etiqueta}>Estado del Proyecto</Text>
         <View style={styles.estadoContenedor}>
           {ESTADOS.map((est) => (
@@ -340,9 +375,9 @@ export function ProyectoForm({
 
       {errors.root?.message ? <Text style={styles.textoError}>{errors.root.message}</Text> : null}
 
-      <TouchableOpacity
+      <AnimatedButton
         style={[styles.botonGuardar, (!isValid || isSubmitting) && styles.botonDeshabilitado]}
-        onPress={handleSubmit(onSubmit)}
+        onPress={handleSubmit(submitForm)}
         disabled={!isValid || isSubmitting}
       >
         {isSubmitting ? (
@@ -350,7 +385,7 @@ export function ProyectoForm({
         ) : (
           <Text style={styles.botonTexto}>{submitLabel}</Text>
         )}
-      </TouchableOpacity>
+      </AnimatedButton>
     </ScrollView>
   );
 }
@@ -387,6 +422,17 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   limpiarFechaTexto: { color: COLORS.blue, fontSize: 13, fontWeight: "700" },
+  documentoBoton: {
+    backgroundColor: COLORS.goldSoft,
+    borderColor: COLORS.gold,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  documentoBotonTexto: { color: COLORS.navyDark, fontSize: 14, fontWeight: "800" },
+  documentoNombre: { color: COLORS.muted, fontSize: 13, marginTop: 7 },
   estadoContenedor: { flexDirection: "row", gap: 10 },
   estadoBoton: {
     flex: 1,

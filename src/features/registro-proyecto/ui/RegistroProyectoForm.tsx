@@ -1,6 +1,7 @@
 // src/features/registro-proyecto/ui/RegistroProyectoForm.tsx
+import { proyectoDocumentApi } from "@entities/proyecto-tesis/api/proyectoDocumentApi";
 import type { CreateProyectoDto } from "@entities/proyecto-tesis/model/types";
-import { ProyectoForm } from "@features/proyecto-form/ui/ProyectoForm";
+import { ProyectoForm, type SelectedDocument } from "@features/proyecto-form/ui/ProyectoForm";
 import { Alert } from "react-native";
 import { createProyecto } from "../api/createProyecto";
 
@@ -13,6 +14,9 @@ const FORM_INICIAL: CreateProyectoDto = {
   fecha_inicio: "",
   fecha_fin: "",
   repositorio_github: "",
+  documento_url: "",
+  documento_path: "",
+  documento_nombre: "",
   estado: "En Progreso",
 };
 
@@ -21,9 +25,21 @@ interface Props {
 }
 
 export function RegistroProyectoForm({ onSuccess }: Props) {
-  const handleGuardar = async (values: CreateProyectoDto) => {
+  const handleGuardar = async (values: CreateProyectoDto, document?: SelectedDocument) => {
     try {
-      await createProyecto(values);
+      let payload = values;
+
+      if (document) {
+        const uploaded = await proyectoDocumentApi.upload(document);
+        payload = {
+          ...values,
+          documento_url: uploaded.url,
+          documento_path: uploaded.path,
+          documento_nombre: uploaded.name,
+        };
+      }
+
+      await createProyecto(payload);
       Alert.alert("Proyecto registrado", "El proyecto de tesis se guardo correctamente.", [
         { text: "OK", onPress: onSuccess },
       ]);

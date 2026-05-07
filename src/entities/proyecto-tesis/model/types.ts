@@ -10,6 +10,9 @@ export interface ProyectoTesis {
   fecha_inicio: string;          // Formato: "YYYY-MM-DD"
   fecha_fin?: string;            // Opcional: puede estar aún en progreso
   repositorio_github?: string;   // Ej: "https://github.com/usuario/repo"
+  documento_url?: string;
+  documento_path?: string;
+  documento_nombre?: string;
   estado: EstadoProyecto;
   created_at: string;
 }

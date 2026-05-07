@@ -3,6 +3,7 @@ import { proyectoApi } from "@entities/proyecto-tesis/api/proyectoApi";
 import type { ProyectoTesis } from "@entities/proyecto-tesis/model/types";
 import { EditarProyectoForm } from "@features/editar-proyecto/ui/EditarProyectoForm";
 import { COLORS } from "@shared/config/theme";
+import { RequireAuth } from "@shared/lib/auth/RequireAuth";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
@@ -12,6 +13,14 @@ interface Props {
 }
 
 export function ProyectoEditarScreen({ id }: Props) {
+  return (
+    <RequireAuth>
+      <ProyectoEditarContent id={id} />
+    </RequireAuth>
+  );
+}
+
+function ProyectoEditarContent({ id }: Props) {
   const router = useRouter();
   const [proyecto, setProyecto] = useState<ProyectoTesis | null>(null);
   const [cargando, setCargando] = useState(true);

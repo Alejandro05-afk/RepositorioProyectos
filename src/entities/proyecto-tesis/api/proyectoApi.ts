@@ -41,6 +41,9 @@ export const proyectoApi = {
     // Evita enviar strings vacios a columnas opcionales (ej. fecha/date).
     if (!payload.fecha_fin?.trim()) delete payload.fecha_fin;
     if (!payload.repositorio_github?.trim()) delete payload.repositorio_github;
+    if (!payload.documento_url?.trim()) delete payload.documento_url;
+    if (!payload.documento_path?.trim()) delete payload.documento_path;
+    if (!payload.documento_nombre?.trim()) delete payload.documento_nombre;
 
     const { data, error } = await supabase
       .from(TABLE)
@@ -64,6 +67,18 @@ export const proyectoApi = {
 
     if ("repositorio_github" in payload && !payload.repositorio_github?.trim()) {
       payload.repositorio_github = null;
+    }
+
+    if ("documento_url" in payload && !payload.documento_url?.trim()) {
+      payload.documento_url = null;
+    }
+
+    if ("documento_path" in payload && !payload.documento_path?.trim()) {
+      payload.documento_path = null;
+    }
+
+    if ("documento_nombre" in payload && !payload.documento_nombre?.trim()) {
+      payload.documento_nombre = null;
     }
 
     const { data, error } = await supabase

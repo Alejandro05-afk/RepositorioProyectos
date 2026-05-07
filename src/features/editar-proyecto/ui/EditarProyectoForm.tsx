@@ -1,9 +1,10 @@
 // src/features/editar-proyecto/ui/EditarProyectoForm.tsx
+import { proyectoDocumentApi } from "@entities/proyecto-tesis/api/proyectoDocumentApi";
 import type {
   CreateProyectoDto,
   ProyectoTesis,
 } from "@entities/proyecto-tesis/model/types";
-import { ProyectoForm } from "@features/proyecto-form/ui/ProyectoForm";
+import { ProyectoForm, type SelectedDocument } from "@features/proyecto-form/ui/ProyectoForm";
 import { Alert } from "react-native";
 import { updateProyecto } from "../api/updateProyecto";
 
@@ -22,14 +23,29 @@ function toForm(proyecto: ProyectoTesis): CreateProyectoDto {
     fecha_inicio: proyecto.fecha_inicio,
     fecha_fin: proyecto.fecha_fin ?? "",
     repositorio_github: proyecto.repositorio_github ?? "",
+    documento_url: proyecto.documento_url ?? "",
+    documento_path: proyecto.documento_path ?? "",
+    documento_nombre: proyecto.documento_nombre ?? "",
     estado: proyecto.estado,
   };
 }
 
 export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
-  const handleGuardar = async (values: CreateProyectoDto) => {
+  const handleGuardar = async (values: CreateProyectoDto, document?: SelectedDocument) => {
     try {
-      await updateProyecto(proyecto.id, values);
+      let payload = values;
+
+      if (document) {
+        const uploaded = await proyectoDocumentApi.upload(document);
+        payload = {
+          ...values,
+          documento_url: uploaded.url,
+          documento_path: uploaded.path,
+          documento_nombre: uploaded.name,
+        };
+      }
+
+      await updateProyecto(proyecto.id, payload);
       Alert.alert("Proyecto actualizado", "Los cambios se guardaron correctamente.", [
         { text: "OK", onPress: onSuccess },
       ]);
