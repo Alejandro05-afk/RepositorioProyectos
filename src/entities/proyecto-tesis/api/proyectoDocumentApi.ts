@@ -44,4 +44,15 @@ export const proyectoDocumentApi = {
       name: file.name,
     };
   },
+
+  async delete(path: string) {
+    const { error } = await supabase.storage
+      .from(BUCKET)
+      .remove([path]);
+
+    if (error) {
+      console.error("[proyectoDocumentApi.delete]", error.message);
+      throw new Error(error.message);
+    }
+  },
 };

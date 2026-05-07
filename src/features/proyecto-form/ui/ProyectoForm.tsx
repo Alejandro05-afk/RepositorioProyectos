@@ -1,16 +1,17 @@
 // src/features/proyecto-form/ui/ProyectoForm.tsx
-import DateTimePicker from '@react-native-community/datetimepicker';
-import * as DocumentPicker from 'expo-document-picker';
 import type {
   CreateProyectoDto,
   EstadoProyecto,
 } from '@entities/proyecto-tesis/model/types';
-import { AnimatedInput, AnimatedButton } from '@shared/ui/animation/AnimatedInput';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { COLORS } from '@shared/config/theme';
+import { AnimatedButton, AnimatedInput } from '@shared/ui/animation/AnimatedInput';
+import * as DocumentPicker from 'expo-document-picker';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
+  Alert,
   Platform,
   ScrollView,
   StyleSheet,
@@ -28,6 +29,7 @@ interface Props {
   submitLabel: string;
   defaultValues: CreateProyectoDto;
   onSubmit: (values: CreateProyectoDto, document?: SelectedDocument) => Promise<void>;
+  onDeleteDocument?: () => Promise<void>;
 }
 
 export interface SelectedDocument {
@@ -116,6 +118,7 @@ export function ProyectoForm({
   submitLabel,
   defaultValues,
   onSubmit,
+  onDeleteDocument,
 }: Props) {
   const [visibleDatePicker, setVisibleDatePicker] = useState<"fecha_inicio" | "fecha_fin" | null>(null);
   const [document, setDocument] = useState<SelectedDocument | undefined>();
@@ -173,6 +176,37 @@ export function ProyectoForm({
       name: asset.name,
       mimeType: asset.mimeType,
     });
+  };
+
+  const handleEliminarDocumento = async () => {
+    Alert.alert(
+      "Confirmar Eliminación",
+      "¿Estás seguro de que deseas eliminar este PDF? Esta acción no se puede deshacer.",
+      [
+        {
+          text: "Cancelar",
+          style: "cancel"
+        },
+        {
+          text: "Eliminar",
+          style: "destructive",
+          onPress: async () => {
+            if (onDeleteDocument) {
+              try {
+                await onDeleteDocument();
+                setValue("documento_url", "");
+                setValue("documento_path", "");
+                setValue("documento_nombre", "");
+              } catch (error) {
+                console.error("Error al eliminar documento:", error);
+                Alert.alert("Error", "No se pudo eliminar el documento. Intenta nuevamente.");
+              }
+            }
+            setDocument(undefined);
+          }
+        }
+      ]
+    );
   };
 
   const submitForm = (values: CreateProyectoDto) => onSubmit(values, document);
@@ -345,9 +379,31 @@ export function ProyectoForm({
             {document ? "Cambiar documento" : "Seleccionar PDF"}
           </Text>
         </TouchableOpacity>
-        <Text style={styles.documentoNombre}>
-          {document?.name || defaultValues.documento_nombre || "Ningun documento seleccionado"}
-        </Text>
+        {document ? (
+          <View style={styles.documentoFila}>
+            <Text style={[styles.documentoNombre, { flex: 1 }]}>{document.name}</Text>
+            <TouchableOpacity
+              style={styles.limpiarDocumentoBoton}
+              onPress={() => setDocument(undefined)}
+            >
+              <Text style={styles.limpiarDocumentoTexto}>Eliminar</Text>
+            </TouchableOpacity>
+          </View>
+        ) : defaultValues.documento_nombre ? (
+          <View style={styles.documentoFila}>
+            <Text style={[styles.documentoNombre, { flex: 1 }]}>{defaultValues.documento_nombre}</Text>
+            <TouchableOpacity
+              style={styles.limpiarDocumentoBoton}
+              onPress={handleEliminarDocumento}
+            >
+              <Text style={styles.limpiarDocumentoTexto}>Eliminar</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <Text style={styles.documentoNombre}>
+            Ningun documento seleccionado
+          </Text>
+        )}
       </View>
 
       <View style={styles.campoContenedor}>
@@ -433,6 +489,14 @@ const styles = StyleSheet.create({
   },
   documentoBotonTexto: { color: COLORS.navyDark, fontSize: 14, fontWeight: "800" },
   documentoNombre: { color: COLORS.muted, fontSize: 13, marginTop: 7 },
+  documentoFila: { flexDirection: "row", gap: 10, alignItems: "center", marginTop: 7 },
+  limpiarDocumentoBoton: {
+    backgroundColor: COLORS.redSoft,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  limpiarDocumentoTexto: { color: COLORS.red, fontSize: 13, fontWeight: "700" },
   estadoContenedor: { flexDirection: "row", gap: 10 },
   estadoBoton: {
     flex: 1,

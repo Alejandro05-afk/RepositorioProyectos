@@ -1,8 +1,8 @@
 // src/features/editar-proyecto/ui/EditarProyectoForm.tsx
 import { proyectoDocumentApi } from "@entities/proyecto-tesis/api/proyectoDocumentApi";
 import type {
-  CreateProyectoDto,
-  ProyectoTesis,
+    CreateProyectoDto,
+    ProyectoTesis,
 } from "@entities/proyecto-tesis/model/types";
 import { ProyectoForm, type SelectedDocument } from "@features/proyecto-form/ui/ProyectoForm";
 import { Alert } from "react-native";
@@ -35,6 +35,15 @@ export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
     try {
       let payload = values;
 
+      // Si se sube un nuevo documento, eliminar el anterior primero
+      if (document && proyecto.documento_path) {
+        try {
+          await proyectoDocumentApi.delete(proyecto.documento_path);
+        } catch (error) {
+          console.error("Error al eliminar documento anterior:", error);
+        }
+      }
+
       if (document) {
         const uploaded = await proyectoDocumentApi.upload(document);
         payload = {
@@ -54,6 +63,12 @@ export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
     }
   };
 
+  const handleEliminarDocumento = async () => {
+    if (proyecto.documento_path) {
+      await proyectoDocumentApi.delete(proyecto.documento_path);
+    }
+  };
+
   return (
     <ProyectoForm
       title="Editar Proyecto de Tesis"
@@ -61,6 +76,7 @@ export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
       submitLabel="Guardar Cambios"
       defaultValues={toForm(proyecto)}
       onSubmit={handleGuardar}
+      onDeleteDocument={handleEliminarDocumento}
     />
   );
 }
